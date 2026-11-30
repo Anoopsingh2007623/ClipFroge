@@ -37,7 +37,10 @@ export const corsMiddleware: RequestHandler = cors({
   allowedHeaders: [
     'Content-Type',
     'Authorization',
-    'X-Requested-With'
+    'X-Requested-With',
+    'X-Upload-Id',
+    'X-Chunk-Index',
+    'X-Chunk-SHA256'
   ],
   optionsSuccessStatus: 204,
   credentials: true,

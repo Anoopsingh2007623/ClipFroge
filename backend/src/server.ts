@@ -6,6 +6,7 @@ import dotenv from 'dotenv';
 import videoRoutes from './routes/video.routes';
 import editorRoutes from './routes/editor.routes';
 import textVideoRoutes from './routes/text-video.routes';
+import movieMakerRoutes from './routes/movie-maker.routes';
 
 import {
   corsMiddleware,
@@ -90,6 +91,9 @@ app.use('/api/editor', editorRoutes);
 // Text to video
 app.use('/api/text-video', textVideoRoutes);
 
+// Long-form AI movie summary, resumable uploads and background jobs
+app.use('/api/movie-maker', movieMakerRoutes);
+
 // =====================================================
 // HEALTH CHECK
 // =====================================================
@@ -157,6 +161,7 @@ app.listen(PORT, '0.0.0.0', () => {
   console.log('🎬 /api/videos');
   console.log('🎨 /api/editor/catalog');
   console.log('📝 /api/text-video');
+  console.log('🎞️  /api/movie-maker');
   console.log('====================================');
   console.log('');
 });

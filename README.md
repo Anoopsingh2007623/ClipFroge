@@ -52,6 +52,64 @@ from the repository root on Windows. Choose English or Hindi narration in the
 page; Hindi requires a Hindi speech voice installed in Windows speech
 settings. Generated video is written to `backend/outputs`.
 
+## AI Movie Maker
+
+Open **AI Movie Maker** from the home page to create a chronological 10- or
+15-minute summary from a video you own or are authorized to process. MP4, MOV,
+MKV, WebM, and AVI uploads are limited to 6 GiB and sent as resumable 8 MiB
+chunks; select the same file again after a browser restart to resume. Source
+uploads are stored on disk, never assembled in application memory. The
+background worker makes a low-resolution proxy for scene/motion/face analysis,
+transcribes the full source audio with Faster-Whisper, ranks dialogue and
+visual events, and renders selected source segments through FFmpeg. Processing
+time depends on video duration, resolution, model, and available CPU/GPU.
+
+The job status survives API restarts; an interrupted encode is marked failed
+and can be restarted from the retained uploaded source. Local upload/job data
+is cleaned after 24 hours/7 days. Set `CLIPFORGE_MOVIE_MAKER_DIR` to a
+persistent disk path in deployments that otherwise use ephemeral filesystems.
+Uploads and output are served through unguessable UUID capability URLs because
+the current ClipForge app has no user sign-in; keep those URLs private.
+
+Copyright-safe mode can mute original audio or replace it with a catalog track
+marked CC0/commercial-use approved in `backend/music/catalog.json`. Source
+license information and attribution are included in completed job metadata.
+Editing copyrighted material does not make it copyright-free or establish
+permission to publish it. Do not upload DRM-protected files or material you
+are not authorized to process. Verify third-party asset licenses before use.
+
+### Windows PowerShell setup and run
+
+Install Node.js 22, Python 3.12, and FFmpeg/FFprobe first. The default Windows
+FFmpeg paths are `C:\ffmpeg\bin\ffmpeg.exe` and
+`C:\ffmpeg\bin\ffprobe.exe`; set the variables below if yours differ. From the
+repository root:
+
+```powershell
+cd backend
+npm ci
+py -3.12 -m venv ai-venv
+.\ai-venv\Scripts\python.exe -m pip install --upgrade pip
+.\ai-venv\Scripts\python.exe -m pip install -r ai_engine\requirements.txt
+$env:CLIPFORGE_FFMPEG = "C:\ffmpeg\bin\ffmpeg.exe"
+$env:CLIPFORGE_FFPROBE = "C:\ffmpeg\bin\ffprobe.exe"
+$env:CLIPFORGE_PYTHON = (Join-Path $PWD "ai-venv\Scripts\python.exe")
+npm run dev
+```
+
+In a second PowerShell window, from the repository root:
+
+```powershell
+cd frontend
+npm ci
+npm start -- --proxy-config proxy.conf.json
+```
+
+Open `http://localhost:4200`, choose **AI Movie Maker**, and select an
+authorized source video. The first transcription of a video downloads the
+configured Faster-Whisper model; subsequent jobs for the same upload reuse
+the cached analysis.
+
 ## Public VPS deployment
 
 The app needs a server reachable from the internet; `localhost` only works on
@@ -123,7 +181,9 @@ site, Express API, FFmpeg and Python AI engine. For video jobs, choose at least
    install Certbot with `sudo apt install -y certbot python3-certbot-nginx`,
    then run `sudo certbot --nginx -d YOUR_DOMAIN`.
 
-The Nginx config supports 1 GB uploads and long-running video processing.
+The Nginx config permits resumable upload requests up to 16 MiB (Movie Maker
+chunks are 8 MiB) and long-running video processing. The Movie Maker enforces
+a 6 GiB total source limit independently of the per-request proxy limit.
 After deployment, the URL `https://YOUR_DOMAIN` (or `http://YOUR_SERVER_IP`)
 is reachable from other phones, laptops and networks. This is an open public
 service with no sign-in; monitor server resources and costs.

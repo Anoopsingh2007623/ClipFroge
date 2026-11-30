@@ -11,6 +11,7 @@ __pycache__/
 *.pyc
 uploads/
 outputs/
+movie-maker-data/
 *.mp4
 *.mp3
 !backend/music/*.mp3

@@ -61,11 +61,12 @@ describe('API CORS middleware', () => {
       headers: {
         Origin: origin,
         'Access-Control-Request-Method': 'POST',
-        'Access-Control-Request-Headers': 'content-type'
+        'Access-Control-Request-Headers': 'content-type,x-upload-id,x-chunk-index,x-chunk-sha256'
       }
     });
     expect(preflight.status).toBe(204);
     expect(preflight.headers.get('access-control-allow-origin')).toBe(origin);
+    expect(preflight.headers.get('access-control-allow-headers')).toContain('X-Chunk-SHA256');
   });
 
   it('allows Netlify deploy-preview domains', async () => {

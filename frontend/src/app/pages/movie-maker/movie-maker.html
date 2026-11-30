@@ -1,0 +1,129 @@
+<main class="movie-page">
+  <div class="movie-shell">
+    <a class="back-link" routerLink="/">← Back to ClipForge</a>
+
+    <header class="movie-heading">
+      <span class="eyebrow">CLIPFORGE AI · LONG-FORM EDITING</span>
+      <h1>AI Movie <span>Maker</span></h1>
+      <p>Turn a long video you own or are authorized to use into a story-led 10- or 15-minute summary.</p>
+    </header>
+
+    <section class="maker-card">
+      <div
+        class="drop-zone"
+        [class.dragging]="isDragging"
+        [class.has-file]="selectedFile"
+        (dragover)="onDragOver($event)"
+        (dragleave)="onDragLeave($event)"
+        (drop)="onDrop($event)">
+        <input
+          #fileInput
+          type="file"
+          accept=".mp4,.mov,.mkv,.webm,.avi,video/mp4,video/quicktime,video/x-matroska,video/webm,video/x-msvideo"
+          hidden
+          (change)="onFileSelected($event)" />
+        <div class="upload-mark">↑</div>
+        <h2>{{ selectedFile ? selectedFile.name : 'Drop your video here' }}</h2>
+        <p>{{ selectedFile ? formatFileSize(selectedFile.size) : 'MP4, MOV, MKV, WebM, or AVI · Resumable upload up to 6 GB' }}</p>
+        <button class="secondary-button" type="button" [disabled]="uploading || processing" (click)="fileInput.click()">
+          {{ selectedFile ? 'Choose a different video' : 'Browse videos' }}
+        </button>
+        <div class="format-row">
+          <span>MP4</span><span>MOV</span><span>MKV</span><span>WebM</span><span>AVI</span>
+          <strong>MAX 6 GB</strong>
+        </div>
+      </div>
+
+      <div class="settings-grid">
+        <label class="setting">
+          <span>Output duration</span>
+          <select [value]="durationMinutes" [disabled]="uploading || processing" (change)="setDuration($event)">
+            <option value="10">10 Minutes</option>
+            <option value="15">15 Minutes</option>
+          </select>
+        </label>
+        <label class="setting">
+          <span>Processing quality</span>
+          <select [value]="quality" [disabled]="uploading || processing" (change)="setQuality($event)">
+            <option value="standard">Standard · faster</option>
+            <option value="high">High · finer encode</option>
+          </select>
+        </label>
+        <label class="setting">
+          <span>Audio in the final video</span>
+          <select [value]="audioMode" [disabled]="uploading || processing" (change)="setAudioMode($event)">
+            <option value="original" [disabled]="copyrightSafe">Keep original audio</option>
+            <option value="muted">Mute original audio</option>
+            <option value="licensed-music">Replace with catalog music</option>
+          </select>
+        </label>
+      </div>
+
+      <label class="copyright-toggle">
+        <input type="checkbox" [checked]="copyrightSafe" [disabled]="uploading || processing" (change)="toggleCopyrightSafe($event)" />
+        <span class="toggle-ui"></span>
+        <span class="toggle-copy">
+          <strong>Copyright-Safe Editing Mode</strong>
+          <small>Use muted audio or catalog music verified as CC0/commercial-use approved.</small>
+        </span>
+      </label>
+
+      <div class="legal-notice">
+        <strong>Important:</strong> Editing or summarizing copyrighted material does not make it copyright-free or grant permission to publish it. Only upload content you own or are authorized to use. ClipForge does not bypass DRM.
+      </div>
+
+      <section class="upload-status" *ngIf="uploading || uploadProgress > 0">
+        <div class="status-heading">
+          <strong>{{ paused ? 'Upload paused' : uploading ? 'Uploading securely' : 'Upload complete' }}</strong>
+          <span>{{ uploadProgress | number:'1.0-1' }}%</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" [style.width.%]="uploadProgress"></div></div>
+        <div class="status-details">
+          <span>{{ formatFileSize(displayedUploadedBytes) }} of {{ formatFileSize(selectedFile?.size || 0) }}</span>
+          <span *ngIf="uploading && !paused">{{ formatSpeed(uploadSpeed) }}</span>
+          <span *ngIf="uploading && paused">Resume when ready</span>
+        </div>
+        <button class="pause-button" *ngIf="uploading && !paused" type="button" (click)="pauseUpload()">Pause upload</button>
+        <button class="pause-button" *ngIf="uploading && paused" type="button" (click)="resumeUpload()">Resume upload</button>
+      </section>
+
+      <button
+        class="create-button"
+        type="button"
+        [disabled]="!selectedFile || uploading || processing"
+        (click)="uploadAndCreate()">
+        <span *ngIf="!uploading && !processing">{{ uploadProgress > 0 && uploadProgress < 100 ? 'Resume upload & create movie' : 'Start AI Movie Creation' }}</span>
+        <span *ngIf="uploading">{{ paused ? 'Upload paused' : 'Uploading · ' + (uploadProgress | number:'1.0-0') + '%' }}</span>
+        <span *ngIf="processing">AI editing · {{ processingProgress }}%</span>
+        <span aria-hidden="true">→</span>
+      </button>
+
+      <section class="processing-status" *ngIf="processing || currentStage">
+        <div class="processing-topline">
+          <strong>{{ processing ? 'Creating your movie summary' : currentStage }}</strong>
+          <span>{{ processingProgress }}%</span>
+        </div>
+        <div class="progress-track"><div class="progress-fill" [style.width.%]="processingProgress"></div></div>
+        <p>{{ currentStage || 'Waiting for an available processing worker' }}</p>
+        <small>Full-length speech analysis and video rendering time varies with source length, resolution, and available hardware.</small>
+      </section>
+
+      <div class="notice success" *ngIf="successMessage">{{ successMessage }}</div>
+      <div class="notice error" *ngIf="errorMessage">{{ errorMessage }}</div>
+    </section>
+
+    <section class="result-card" *ngIf="previewUrl">
+      <div class="result-copy">
+        <span class="eyebrow">YOUR SUMMARY IS READY</span>
+        <h2>{{ durationMinutes }} minutes, edited in sequence.</h2>
+        <p>Review the preview before sharing. AI scene and dialogue ranking can miss context, so check the finished edit.</p>
+      </div>
+      <video [src]="previewUrl" controls playsinline preload="metadata"></video>
+      <button class="create-button" type="button" (click)="downloadMovie()">Download final MP4</button>
+    </section>
+
+    <footer class="privacy-note">
+      Uploads use resumable 8 MiB disk-backed chunks. Unfinished uploads expire after 24 hours; finished jobs and their source expire after 7 days.
+    </footer>
+  </div>
+</main>
